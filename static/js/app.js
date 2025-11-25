@@ -6,6 +6,11 @@ let chatHistory = [];
         let currentModel = 'gemini-1.5-flash';
         let pendingModalAction = null;
         
+        // Quiz Mode
+        let isQuizMode = false;
+        let currentQuestion = '';
+        let quizHistory = [];
+        
         // Voice Recognition
         let recognition = null;
         let isRecording = false;
@@ -248,6 +253,249 @@ let chatHistory = [];
                 }
             });
         }
+        
+        // Quiz Mode Functions
+        function toggleQuizMode() {
+            isQuizMode = !isQuizMode;
+            const quizBtn = document.querySelector('[onclick="toggleQuizMode()"]');
+            
+            if (isQuizMode) {
+                // Enter Quiz Mode
+                quizBtn.innerHTML = '<i class="fas fa-comments"></i> Chat Mode';
+                quizBtn.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+                document.getElementById('messageInput').placeholder = 'Enter your question for students...';
+                showToast('Quiz Mode Activated 📝', 'success');
+                
+                // Show quiz instructions
+                showQuizInstructions();
+            } else {
+                // Exit Quiz Mode
+                quizBtn.innerHTML = '<i class="fas fa-graduation-cap"></i> Quiz Mode';
+                quizBtn.style.background = '';
+                document.getElementById('messageInput').placeholder = 'Message Arya Intelligence...';
+                currentQuestion = '';
+                showToast('Chat Mode Activated 💬', 'success');
+            }
+        }
+        
+        function showQuizInstructions() {
+            const container = document.getElementById('messagesContainer');
+            const instructionDiv = document.createElement('div');
+            instructionDiv.className = 'quiz-instructions';
+            instructionDiv.innerHTML = `
+                <div style="text-align: center; padding: 40px; background: rgba(245, 158, 11, 0.1); border-radius: 16px; margin: 20px;">
+                    <i class="fas fa-graduation-cap" style="font-size: 48px; color: #f59e0b; margin-bottom: 16px;"></i>
+                    <h2 style="color: var(--text-primary); margin-bottom: 12px;">Quiz Mode Active</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 20px;">How to use:</p>
+                    <div style="text-align: left; max-width: 500px; margin: 0 auto;">
+                        <p style="margin: 8px 0;">1️⃣ Type or speak your question</p>
+                        <p style="margin: 8px 0;">2️⃣ Students answer using voice 🎤</p>
+                        <p style="margin: 8px 0;">3️⃣ AI will automatically score the answer</p>
+                        <p style="margin: 8px 0;">4️⃣ View detailed feedback and scores</p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(instructionDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        async function submitQuizAnswer() {
+            const input = document.getElementById('messageInput');
+            const answer = input.value.trim();
+            
+            if (!answer || !currentQuestion) {
+                showToast('Please provide an answer', 'error');
+                return;
+            }
+            
+            // Clear input
+            input.value = '';
+            input.style.height = 'auto';
+            
+            // Show answer in chat
+            addMessage(`Student Answer: ${answer}`, 'user', false, []);
+            
+            // Show evaluating indicator
+            const evaluatingId = addTypingIndicator();
+            
+            try {
+                const response = await fetch('/score-answer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        question: currentQuestion,
+                        answer: answer
+                    })
+                });
+                
+                const data = await response.json();
+                removeTypingIndicator(evaluatingId);
+                
+                if (data.success) {
+                    const evaluation = data.evaluation;
+                    
+                    // Display evaluation result
+                    displayEvaluation(evaluation);
+                    
+                    // Save to quiz history
+                    quizHistory.push({
+                        question: currentQuestion,
+                        answer: answer,
+                        ...evaluation,
+                        timestamp: data.timestamp
+                    });
+                    
+                    // Save to localStorage
+                    localStorage.setItem('quizHistory', JSON.stringify(quizHistory));
+                    
+                    showToast(`Score: ${evaluation.score}/100 (Grade ${evaluation.grade})`, 'success');
+                } else {
+                    addMessage('❌ Error evaluating answer', 'ai', true);
+                }
+            } catch (error) {
+                removeTypingIndicator(evaluatingId);
+                addMessage('❌ Network Error: ' + error.message, 'ai', true);
+                showToast('Failed to evaluate answer', 'error');
+            }
+        }
+        
+        function displayEvaluation(evaluation) {
+            const container = document.getElementById('messagesContainer');
+            const evalDiv = document.createElement('div');
+            evalDiv.className = 'evaluation-result';
+            
+            const scoreColor = evaluation.score >= 80 ? '#10b981' : evaluation.score >= 60 ? '#f59e0b' : '#ef4444';
+            
+            evalDiv.innerHTML = `
+                <div class="message ai">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content" style="background: rgba(26, 26, 36, 0.6); backdrop-filter: blur(10px);">
+                        <div style="padding: 20px;">
+                            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+                                <div style="font-size: 48px; font-weight: 800; color: ${scoreColor};">
+                                    ${evaluation.score}
+                                </div>
+                                <div>
+                                    <div style="font-size: 24px; font-weight: 700; color: ${scoreColor};">
+                                        Grade ${evaluation.grade}
+                                    </div>
+                                    <div style="color: var(--text-secondary); font-size: 14px;">
+                                        Out of 100
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-bottom: 16px;">
+                                <h4 style="color: var(--text-primary); margin-bottom: 8px;">
+                                    <i class="fas fa-comment-alt"></i> Feedback
+                                </h4>
+                                <p style="color: var(--text-secondary); line-height: 1.6;">
+                                    ${evaluation.feedback}
+                                </p>
+                            </div>
+                            
+                            ${evaluation.strengths && evaluation.strengths.length > 0 ? `
+                            <div style="margin-bottom: 16px;">
+                                <h4 style="color: #10b981; margin-bottom: 8px;">
+                                    <i class="fas fa-check-circle"></i> Strengths
+                                </h4>
+                                <ul style="margin-left: 20px; color: var(--text-secondary);">
+                                    ${evaluation.strengths.map(s => `<li>${s}</li>`).join('')}
+                                </ul>
+                            </div>
+                            ` : ''}
+                            
+                            ${evaluation.improvements && evaluation.improvements.length > 0 ? `
+                            <div>
+                                <h4 style="color: #f59e0b; margin-bottom: 8px;">
+                                    <i class="fas fa-lightbulb"></i> Areas for Improvement
+                                </h4>
+                                <ul style="margin-left: 20px; color: var(--text-secondary);">
+                                    ${evaluation.improvements.map(i => `<li>${i}</li>`).join('')}
+                                </ul>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(evalDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function viewQuizHistory() {
+            if (quizHistory.length === 0) {
+                showToast('No quiz history yet', 'error');
+                return;
+            }
+            
+            const totalScore = quizHistory.reduce((sum, q) => sum + q.score, 0);
+            const avgScore = (totalScore / quizHistory.length).toFixed(1);
+            
+            let historyHTML = `
+                <div style="max-height: 60vh; overflow-y: auto;">
+                    <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 20px; border-radius: 12px; margin-bottom: 20px; text-align: center;">
+                        <h3 style="color: white; margin-bottom: 8px;">📊 Quiz Statistics</h3>
+                        <div style="display: flex; justify-content: space-around; margin-top: 16px;">
+                            <div>
+                                <div style="font-size: 32px; font-weight: 800; color: white;">${quizHistory.length}</div>
+                                <div style="color: rgba(255,255,255,0.8); font-size: 14px;">Total Quizzes</div>
+                            </div>
+                            <div>
+                                <div style="font-size: 32px; font-weight: 800; color: white;">${avgScore}</div>
+                                <div style="color: rgba(255,255,255,0.8); font-size: 14px;">Average Score</div>
+                            </div>
+                        </div>
+                    </div>
+            `;
+            
+            quizHistory.forEach((quiz, index) => {
+                const scoreColor = quiz.score >= 80 ? '#10b981' : quiz.score >= 60 ? '#f59e0b' : '#ef4444';
+                const date = new Date(quiz.timestamp).toLocaleString();
+                
+                historyHTML += `
+                    <div style="background: rgba(26, 26, 36, 0.6); padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 4px solid ${scoreColor};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong style="color: var(--text-primary);">Quiz #${index + 1}</strong>
+                            <span style="color: ${scoreColor}; font-weight: 700; font-size: 18px;">${quiz.score}/100</span>
+                        </div>
+                        <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 8px;">
+                            <i class="fas fa-clock"></i> ${date}
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Question:</div>
+                            <div style="color: var(--text-primary); font-size: 14px; margin-bottom: 8px;">${quiz.question}</div>
+                            <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">Answer:</div>
+                            <div style="color: var(--text-primary); font-size: 14px;">${quiz.answer.substring(0, 100)}${quiz.answer.length > 100 ? '...' : ''}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyHTML += '</div>';
+            
+            showCustomModal('Quiz History', historyHTML);
+        }
+        
+        function showCustomModal(title, content) {
+            const modal = document.getElementById('confirmModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            const modalSubtitle = document.getElementById('modalSubtitle');
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            const cancelBtn = modal.querySelector('.modal-btn-cancel');
+            
+            modalTitle.textContent = title;
+            modalSubtitle.textContent = '';
+            modalBody.innerHTML = content;
+            confirmBtn.style.display = 'none';
+            cancelBtn.textContent = 'Close';
+            
+            modal.classList.add('show');
+        }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -287,6 +535,16 @@ let chatHistory = [];
                 const langDisplay = document.getElementById('currentVoiceLang');
                 if (langDisplay) {
                     langDisplay.textContent = shortCode;
+                }
+            }
+            
+            // Load quiz history
+            const savedQuizHistory = localStorage.getItem('quizHistory');
+            if (savedQuizHistory) {
+                try {
+                    quizHistory = JSON.parse(savedQuizHistory);
+                } catch (e) {
+                    quizHistory = [];
                 }
             }
             
@@ -758,6 +1016,30 @@ let chatHistory = [];
             
             if (!message && attachedFiles.length === 0) return;
 
+            // Check if in Quiz Mode
+            if (isQuizMode) {
+                if (!currentQuestion) {
+                    // This is the question
+                    currentQuestion = message;
+                    input.value = '';
+                    input.style.height = 'auto';
+                    
+                    addMessage(`Question: ${message}`, 'user', false, []);
+                    addMessage(`Question set! Now students can answer using voice 🎤\n\nSay "send" or "kirim" after speaking your answer to submit it for evaluation.`, 'ai', false, []);
+                    
+                    document.getElementById('messageInput').placeholder = 'Speak or type your answer...';
+                    showToast('Question set! Ready for student answers', 'success');
+                    return;
+                } else {
+                    // This is the answer - submit for scoring
+                    submitQuizAnswer();
+                    currentQuestion = ''; // Reset for next question
+                    document.getElementById('messageInput').placeholder = 'Enter your question for students...';
+                    return;
+                }
+            }
+
+            // Normal chat mode continues below
             // Create new chat if none exists
             if (!currentChatId) {
                 newChat();
@@ -1078,8 +1360,16 @@ let chatHistory = [];
         }
 
         function closeModal() {
-            document.getElementById('confirmModal').classList.remove('show');
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('show');
             pendingModalAction = null;
+            
+            // Reset modal to default state
+            const confirmBtn = document.getElementById('modalConfirmBtn');
+            const cancelBtn = modal.querySelector('.modal-btn-cancel');
+            confirmBtn.style.display = '';
+            cancelBtn.textContent = 'Cancel';
+            document.getElementById('modalBody').innerHTML = '';
         }
 
         function confirmModalAction() {

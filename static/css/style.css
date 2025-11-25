@@ -346,6 +346,17 @@
             background: rgba(255, 255, 255, 0.1);
             color: var(--text-primary);
         }
+        
+        .quiz-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .quiz-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
 
         /* Chat Messages Area */
         .messages-container {
@@ -1437,4 +1448,18 @@
             .message {
                 max-width: 100%;
             }
+        }
+        
+        /* Quiz Mode Styles */
+        .quiz-instructions {
+            animation: slideIn 0.5s ease;
+        }
+        
+        .evaluation-result {
+            animation: slideIn 0.5s ease;
+        }
+        
+        .evaluation-result .message-content {
+            border: 2px solid var(--primary-color);
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
         }
