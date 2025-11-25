@@ -6,17 +6,43 @@
 AI_Arya/
 ├── static/
 │   ├── css/
-│   │   └── style.css          # All CSS styles (36.7KB)
+│   │   └── style.css          # All CSS styles with voice recognition UI
 │   └── js/
-│       └── app.js             # All JavaScript code (35.3KB)
+│       └── app.js             # All JavaScript with integrated voice-to-text
 ├── templates/
-│   ├── index.html             # Clean HTML structure (13.3KB) ✅
-│   └── index_old_backup.html  # Original monolithic file (85.0KB)
+│   └── index.html             # Main chat interface with voice input ✅
 ├── app.py                     # Flask backend
 ├── main.py                    # Gemini AI integration
 └── requirements.txt           # Python dependencies
 
 ```
+
+## ✨ Features
+
+### 1. **AI Chat Interface**
+- Modern, responsive chat UI
+- Multiple AI modes (General, Coding, Creative, Analyst)
+- Model selection (Gemini 1.5 Flash, 1.5 Pro, 2.0 Flash)
+- Chat history with localStorage persistence
+- File attachment support
+- Real-time message streaming
+
+### 2. **Voice Recognition (Integrated)**
+- 🎤 **Voice-to-Text**: Speak instead of typing
+- 🌍 **Multi-language Support**: 12 languages
+  - English (US/UK)
+  - Bahasa Indonesia 🇮🇩
+  - Spanish, French, German
+  - Japanese, Chinese, Korean
+  - Portuguese, Arabic, Hindi
+- ⚡ **Real-time Transcription**: Speech converted to text instantly
+- 📍 **Visual Feedback**: Recording indicator with pulse animation
+- 💾 **Auto-save**: Language preference saved to localStorage
+
+### 3. **Backend**
+- Flask web server
+- Google Gemini AI API integration
+- JSON-based API responses
 
 ## ✨ Benefits of Modular Structure
 
@@ -106,19 +132,29 @@ Edit `app.py` or `main.py`
 ✅ Keep JS functions modular
 ✅ Use meaningful variable names
 
-## 🔒 Backup
+## 🔒 File Management
 
-Original file saved as `index_old_backup.html` (85.0KB)
-Can revert anytime if needed.
+✅ Clean, modular structure
+✅ No backup files
+✅ Production-ready organization
+
+## 🌐 Technology Stack
+
+- **Frontend**: HTML5, CSS3, JavaScript (ES6+)
+- **Voice API**: Web Speech API (browser-based)
+- **Backend**: Python 3, Flask
+- **AI**: Google Gemini API (2.5 Flash)
+- **Storage**: localStorage for chat history and preferences
 
 ## 📊 Performance Impact
 
-- **Initial Load**: Slightly slower (3 requests vs 1)
-- **Cached Load**: Much faster (only HTML reloads)
+- **Initial Load**: Optimized (cached CSS/JS)
+- **Voice Recognition**: Browser-based (no server load)
 - **Development**: Much easier to work with
 - **Maintainability**: Significantly improved
 
 ---
 
-**Created**: November 18, 2025
+**Last Updated**: November 25, 2025
 **Structure**: Modular & Professional ✨
+**Voice Recognition**: Integrated 🎤

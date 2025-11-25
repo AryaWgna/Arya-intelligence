@@ -182,6 +182,64 @@
                         onkeydown="handleKeyPress(event)"
                         oninput="autoResize(this)"></textarea>
                     <div class="input-actions">
+                        <div class="voice-lang-selector">
+                            <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceRecording()" title="Voice input">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                            <button class="voice-lang-btn" onclick="toggleVoiceLanguageDropdown()" title="Change voice language">
+                                <span id="currentVoiceLang">US</span>
+                            </button>
+                            <div class="voice-lang-dropdown" id="voiceLangDropdown">
+                                <div class="voice-lang-option active" onclick="selectVoiceLanguage('en-US', 'English (US)', '🇺🇸')">
+                                    <span class="voice-lang-flag">🇺🇸</span>
+                                    <span>English (US)</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('en-GB', 'English (UK)', '🇬🇧')">
+                                    <span class="voice-lang-flag">🇬🇧</span>
+                                    <span>English (UK)</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('id-ID', 'Bahasa Indonesia', '🇮🇩')">
+                                    <span class="voice-lang-flag">🇮🇩</span>
+                                    <span>Bahasa Indonesia</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('es-ES', 'Español', '🇪🇸')">
+                                    <span class="voice-lang-flag">🇪🇸</span>
+                                    <span>Español</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('fr-FR', 'Français', '🇫🇷')">
+                                    <span class="voice-lang-flag">🇫🇷</span>
+                                    <span>Français</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('de-DE', 'Deutsch', '🇩🇪')">
+                                    <span class="voice-lang-flag">🇩🇪</span>
+                                    <span>Deutsch</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('ja-JP', '日本語', '🇯🇵')">
+                                    <span class="voice-lang-flag">🇯🇵</span>
+                                    <span>日本語</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('zh-CN', '中文', '🇨🇳')">
+                                    <span class="voice-lang-flag">🇨🇳</span>
+                                    <span>中文</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('ko-KR', '한국어', '🇰🇷')">
+                                    <span class="voice-lang-flag">🇰🇷</span>
+                                    <span>한국어</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('pt-BR', 'Português (BR)', '🇧🇷')">
+                                    <span class="voice-lang-flag">🇧🇷</span>
+                                    <span>Português (BR)</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('ar-SA', 'العربية', '🇸🇦')">
+                                    <span class="voice-lang-flag">🇸🇦</span>
+                                    <span>العربية</span>
+                                </div>
+                                <div class="voice-lang-option" onclick="selectVoiceLanguage('hi-IN', 'हिन्दी', '🇮🇳')">
+                                    <span class="voice-lang-flag">🇮🇳</span>
+                                    <span>हिन्दी</span>
+                                </div>
+                            </div>
+                        </div>
                         <label class="attach-btn" title="Attach file">
                             <i class="fas fa-paperclip"></i>
                             <input type="file" id="fileInput" onchange="handleFileSelect(event)" multiple accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx,.xls,.ppt,.pptx,.zip,.rar">

@@ -495,6 +495,17 @@
             background: rgba(255, 255, 255, 0.1);
             color: var(--text-primary);
         }
+        
+        .msg-action-btn.speaking {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary-color);
+            animation: speakPulse 1s infinite;
+        }
+        
+        @keyframes speakPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
 
         .typing-indicator {
             display: flex;
@@ -723,7 +734,7 @@
             align-items: center;
         }
 
-        .attach-btn, .send-btn {
+        .attach-btn, .voice-btn, .voice-lang-btn, .send-btn {
             background: none;
             border: none;
             color: var(--text-secondary);
@@ -734,9 +745,111 @@
             font-size: 18px;
         }
 
-        .attach-btn:hover {
+        .attach-btn:hover, .voice-btn:hover, .voice-lang-btn:hover {
             background: rgba(255, 255, 255, 0.1);
             color: var(--text-primary);
+        }
+        
+        .voice-btn.recording {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            animation: recordPulse 1.5s infinite;
+        }
+        
+        @keyframes recordPulse {
+            0%, 100% { 
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+            }
+            50% { 
+                box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+            }
+        }
+        
+        /* Voice Language Selector */
+        .voice-lang-selector {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .voice-lang-btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            min-width: 32px;
+        }
+        
+        .voice-lang-dropdown {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 0;
+            background: var(--sidebar-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px;
+            min-width: 220px;
+            max-height: 400px;
+            overflow-y: auto;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            display: none;
+        }
+        
+        .voice-lang-dropdown.show {
+            display: block;
+            animation: slideUp 0.2s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .voice-lang-dropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .voice-lang-dropdown::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .voice-lang-dropdown::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+        
+        .voice-lang-option {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+        
+        .voice-lang-option:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .voice-lang-option.active {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary-color);
+        }
+        
+        .voice-lang-flag {
+            font-size: 20px;
         }
 
         .attach-btn input[type="file"] {

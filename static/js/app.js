@@ -5,6 +5,249 @@ let chatHistory = [];
         let currentMode = 'general';
         let currentModel = 'gemini-1.5-flash';
         let pendingModalAction = null;
+        
+        // Voice Recognition
+        let recognition = null;
+        let isRecording = false;
+        let currentVoiceLang = 'en-US';
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        // Text-to-Speech
+        let isSpeaking = false;
+        let currentUtterance = null;
+        const synth = window.speechSynthesis;
+
+        // Initialize Voice Recognition
+        function initVoiceRecognition() {
+            if (SpeechRecognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = currentVoiceLang;
+                
+                recognition.onstart = () => {
+                    isRecording = true;
+                    updateVoiceButton();
+                };
+                
+                recognition.onend = () => {
+                    isRecording = false;
+                    updateVoiceButton();
+                };
+                
+                recognition.onresult = (event) => {
+                    let interimTranscript = '';
+                    let finalTranscript = '';
+                    
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript + ' ';
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+                    
+                    const input = document.getElementById('messageInput');
+                    if (finalTranscript) {
+                        // Check for voice commands
+                        const command = finalTranscript.toLowerCase().trim();
+                        
+                        if (command === 'send' || command === 'kirim' || command === 'send message' || command === 'kirim pesan') {
+                            // Stop recording and send the message
+                            recognition.stop();
+                            if (input.value.trim()) {
+                                sendMessage();
+                            }
+                        } else {
+                            // Add text to input
+                            input.value += finalTranscript;
+                            autoResize(input);
+                            document.getElementById('sendBtn').disabled = !input.value.trim();
+                        }
+                    }
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech recognition error:', event.error);
+                    isRecording = false;
+                    updateVoiceButton();
+                    
+                    if (event.error === 'not-allowed') {
+                        showToast('Microphone access denied', 'error');
+                    } else if (event.error === 'no-speech') {
+                        showToast('No speech detected', 'error');
+                    } else {
+                        showToast('Voice recognition error', 'error');
+                    }
+                };
+            }
+        }
+        
+        function toggleVoiceRecording() {
+            if (!SpeechRecognition) {
+                showToast('Voice recognition not supported in this browser', 'error');
+                return;
+            }
+            
+            if (!recognition) {
+                initVoiceRecognition();
+            }
+            
+            if (isRecording) {
+                recognition.stop();
+                showToast('Voice recording stopped', 'success');
+            } else {
+                // Update language before starting
+                recognition.lang = currentVoiceLang;
+                
+                // Request microphone permission first
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    navigator.mediaDevices.getUserMedia({ audio: true })
+                        .then(() => {
+                            recognition.start();
+                            showToast('Listening... Speak now', 'success');
+                        })
+                        .catch((err) => {
+                            showToast('Microphone access denied', 'error');
+                        });
+                } else {
+                    recognition.start();
+                    showToast('Listening... Speak now', 'success');
+                }
+            }
+        }
+        
+        function updateVoiceButton() {
+            const voiceBtn = document.getElementById('voiceBtn');
+            if (voiceBtn) {
+                if (isRecording) {
+                    voiceBtn.classList.add('recording');
+                    voiceBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+                    voiceBtn.title = 'Stop recording';
+                } else {
+                    voiceBtn.classList.remove('recording');
+                    voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                    voiceBtn.title = 'Voice input';
+                }
+            }
+        }
+        
+        function toggleVoiceLanguageDropdown() {
+            const dropdown = document.getElementById('voiceLangDropdown');
+            dropdown.classList.toggle('show');
+        }
+        
+        function selectVoiceLanguage(langCode, langName, flag) {
+            currentVoiceLang = langCode;
+            
+            // Extract short code from langCode (e.g., 'en-US' -> 'US', 'id-ID' -> 'ID')
+            const shortCode = langCode.split('-')[1] || langCode.split('-')[0].toUpperCase();
+            
+            // Update display with short code
+            const langDisplay = document.getElementById('currentVoiceLang');
+            if (langDisplay) {
+                langDisplay.textContent = shortCode;
+            }
+            
+            // Update active state
+            const dropdown = document.getElementById('voiceLangDropdown');
+            const langOptions = dropdown.querySelectorAll('.voice-lang-option');
+            langOptions.forEach(opt => opt.classList.remove('active'));
+            event.target.closest('.voice-lang-option').classList.add('active');
+            
+            // Close dropdown
+            dropdown.classList.remove('show');
+            
+            // Save to localStorage
+            localStorage.setItem('aryaVoiceLang', langCode);
+            
+            showToast(`Voice language: ${langName}`, 'success');
+        }
+        
+        // Text-to-Speech Functions
+        function speakText(text) {
+            if (!synth) {
+                console.error('Speech synthesis not supported');
+                return;
+            }
+            
+            // Stop any ongoing speech
+            stopSpeaking();
+            
+            // Clean text from markdown and HTML
+            const cleanText = text
+                .replace(/<[^>]*>/g, '')
+                .replace(/```[\s\S]*?```/g, '')
+                .replace(/`([^`]+)`/g, '$1')
+                .replace(/\*\*([^*]+)\*\*/g, '$1')
+                .replace(/\*([^*]+)\*/g, '$1');
+            
+            currentUtterance = new SpeechSynthesisUtterance(cleanText);
+            currentUtterance.lang = currentVoiceLang;
+            currentUtterance.rate = 1.0;
+            currentUtterance.pitch = 1.0;
+            currentUtterance.volume = 1.0;
+            
+            currentUtterance.onstart = () => {
+                isSpeaking = true;
+                updateSpeakButtons(true);
+            };
+            
+            currentUtterance.onend = () => {
+                isSpeaking = false;
+                currentUtterance = null;
+                updateSpeakButtons(false);
+            };
+            
+            currentUtterance.onerror = () => {
+                isSpeaking = false;
+                currentUtterance = null;
+                updateSpeakButtons(false);
+            };
+            
+            synth.speak(currentUtterance);
+        }
+        
+        function stopSpeaking() {
+            if (synth && synth.speaking) {
+                synth.cancel();
+                isSpeaking = false;
+                currentUtterance = null;
+                updateSpeakButtons(false);
+            }
+        }
+        
+        function toggleSpeak(button) {
+            if (isSpeaking) {
+                stopSpeaking();
+            } else {
+                const messageContent = button.closest('.message-content');
+                // Find the text div (not attachments or actions)
+                const textDivs = Array.from(messageContent.children).filter(child => 
+                    !child.classList.contains('message-attachments') && 
+                    !child.classList.contains('message-actions')
+                );
+                
+                if (textDivs.length > 0) {
+                    const text = textDivs[0].textContent;
+                    speakText(text);
+                }
+            }
+        }
+        
+        function updateSpeakButtons(speaking) {
+            const speakButtons = document.querySelectorAll('.speak-btn');
+            speakButtons.forEach(btn => {
+                if (speaking) {
+                    btn.innerHTML = '<i class="fas fa-stop"></i> Stop';
+                    btn.classList.add('speaking');
+                } else {
+                    btn.innerHTML = '<i class="fas fa-volume-up"></i> Speak';
+                    btn.classList.remove('speaking');
+                }
+            });
+        }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -35,6 +278,18 @@ let chatHistory = [];
                 currentModel = savedModel;
             }
             
+            // Load saved voice language
+            const savedVoiceLang = localStorage.getItem('aryaVoiceLang');
+            if (savedVoiceLang) {
+                currentVoiceLang = savedVoiceLang;
+                // Update display with short code
+                const shortCode = savedVoiceLang.split('-')[1] || savedVoiceLang.split('-')[0].toUpperCase();
+                const langDisplay = document.getElementById('currentVoiceLang');
+                if (langDisplay) {
+                    langDisplay.textContent = shortCode;
+                }
+            }
+            
             // Load last active chat if exists
             if (allChats.length > 0) {
                 const lastChatId = localStorage.getItem('lastActiveChatId');
@@ -44,6 +299,9 @@ let chatHistory = [];
                     loadChat(allChats[0].id);
                 }
             }
+            
+            // Initialize voice recognition
+            initVoiceRecognition();
         });
 
         function toggleModeDropdown() {
@@ -137,6 +395,13 @@ let chatHistory = [];
             const selector = document.querySelector('.model-selector');
             if (dropdown && selector && !selector.contains(e.target)) {
                 dropdown.classList.remove('show');
+            }
+            
+            // Close voice language dropdown
+            const voiceLangDropdown = document.getElementById('voiceLangDropdown');
+            const voiceLangSelector = document.querySelector('.voice-lang-selector');
+            if (voiceLangDropdown && voiceLangSelector && !voiceLangSelector.contains(e.target)) {
+                voiceLangDropdown.classList.remove('show');
             }
         });
 
@@ -637,6 +902,9 @@ let chatHistory = [];
                 const actions = document.createElement('div');
                 actions.className = 'message-actions';
                 actions.innerHTML = `
+                    <button class="msg-action-btn speak-btn" onclick="toggleSpeak(this)">
+                        <i class="fas fa-volume-up"></i> Speak
+                    </button>
                     <button class="msg-action-btn" onclick="copyMessage(this)">
                         <i class="fas fa-copy"></i> Copy
                     </button>
@@ -835,6 +1103,8 @@ let chatHistory = [];
                 closeModal();
                 const dropdown = document.getElementById('modeDropdown');
                 if (dropdown) dropdown.classList.remove('show');
+                const voiceLangDropdown = document.getElementById('voiceLangDropdown');
+                if (voiceLangDropdown) voiceLangDropdown.classList.remove('show');
             }
         });
 
